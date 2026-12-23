@@ -1,0 +1,12 @@
+# Build-Ausgabe
+/dist/
+
+# Ältere fertige Version im Hauptordner. Quelle der DLLs ist lib/
+/*.exe
+/*.dll
+/NAudio-LICENSE.txt
+
+# Eigene Aufnahmen
+*.mp4
+*.mkv
+*.wav
