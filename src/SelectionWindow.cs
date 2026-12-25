@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 /// <summary>
-/// Bereichsauswahl über einem Standbild des Desktops. Dreht jemand bei gehaltener Maustaste am Rad,
-/// endet die Auswahl mit <see cref="ScrollDelta"/> und die echte Seite darunter kann scrollen.
+/// Area selection on top of a still image of the desktop. Turning the wheel while holding the button
+/// ends the selection with <see cref="ScrollDelta"/>, so the real page below can scroll.
 /// </summary>
 internal sealed class SelectionWindow : Form
 {
@@ -23,10 +23,10 @@ internal sealed class SelectionWindow : Form
     private bool dragging;
     private bool tooSmallToScroll;
 
-    /// <summary>Gewählter Bereich relativ zum virtuellen Desktop.</summary>
+    /// <summary>Selected area relative to the virtual desktop.</summary>
     internal Rectangle Selection { get; private set; }
 
-    /// <summary>Raddrehung, mit der das Scrollen begonnen hat. 0 bei einer normalen Auswahl.</summary>
+    /// <summary>Wheel movement that started the scrolling. 0 for a normal selection.</summary>
     internal int ScrollDelta { get; private set; }
 
     internal SelectionWindow(Bitmap image, Rectangle bounds, string hint)
@@ -38,7 +38,7 @@ internal sealed class SelectionWindow : Form
         monitor.Offset(-bounds.X, -bounds.Y);
         hintMonitor = monitor;
 
-        Text = "Bereich auswählen";
+        Text = "Select an area";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -51,7 +51,7 @@ internal sealed class SelectionWindow : Form
         if (!Native.ExcludeFromCapture(Handle))
         {
             Dispose();
-            throw new InvalidOperationException("Windows konnte das Auswahlfenster nicht von Aufnahmen ausschließen.");
+            throw new InvalidOperationException("Windows could not hide the selection window from captures.");
         }
     }
 
@@ -95,14 +95,14 @@ internal sealed class SelectionWindow : Form
                 using (var pen = new Pen(Accent, 2))
                     graphics.DrawRectangle(pen, selection.X, selection.Y, selection.Width - 1, selection.Height - 1);
                 string label = tooSmallToScroll
-                    ? "Zum Scrollen den Bereich größer aufziehen"
-                    : String.Format("{0} × {1} px   ·   Halten + Mausrad scrollt", selection.Width, selection.Height);
+                    ? "Select a larger area to scroll"
+                    : String.Format("{0} × {1} px   ·   Hold + wheel to scroll", selection.Width, selection.Height);
                 DrawTag(graphics, label, selection.X + 4, selection.Y + 4, ClientRectangle);
             }
             else
             {
                 graphics.FillRectangle(shade, ClientRectangle);
-                DrawTag(graphics, hint + "   ·   Esc zum Abbrechen", hintMonitor.X + 16, hintMonitor.Y + 18, hintMonitor);
+                DrawTag(graphics, hint + "   ·   Esc to cancel", hintMonitor.X + 16, hintMonitor.Y + 18, hintMonitor);
             }
         }
     }

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-/// <summary>Nimmt Systemton oder Mikrofon über WASAPI in eine WAV-Datei auf.</summary>
+/// <summary>Records system audio or the microphone to a WAV file through WASAPI.</summary>
 internal sealed class AudioTrack : IDisposable
 {
     private readonly MMDevice device;
@@ -27,7 +27,7 @@ internal sealed class AudioTrack : IDisposable
             if (systemSound)
             {
                 capture = new WasapiLoopbackCapture(device);
-                // Loopback liefert nur Daten, solange etwas abgespielt wird. Stille hält den Strom am Laufen.
+                // Loopback only delivers data while something is playing. Silence keeps the stream running.
                 silence = new WasapiOut(device, AudioClientShareMode.Shared, true, 30);
                 silence.Init(new SilenceProvider(capture.WaveFormat));
             }

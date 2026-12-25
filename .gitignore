@@ -1,12 +1,17 @@
-# Build-Ausgabe
+# Build output
 /dist/
+/android/build/
 
-# Ältere fertige Version im Hauptordner. Quelle der DLLs ist lib/
+# Older finished version in the root folder. The DLLs come from lib/
 /*.exe
 /*.dll
 /NAudio-LICENSE.txt
 
-# Eigene Aufnahmen
+# Local recordings
 *.mp4
 *.mkv
 *.wav
+
+# Signing keys do not belong in the repo
+*.keystore
+*.jks

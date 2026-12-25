@@ -2,19 +2,19 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-/// <summary>Kleine Bedienleiste neben dem Scrollbereich: weiter scrollen, erfassen, ausgeben.</summary>
+/// <summary>Small toolbar next to the scroll area: keep scrolling, capture, export.</summary>
 internal sealed class ScrollCapture : Form
 {
     private readonly ScrollSession session;
     private readonly Label status;
 
-    /// <summary>True, sobald das lange Bild kopiert oder gespeichert wurde.</summary>
+    /// <summary>True once the long image has been copied or saved.</summary>
     internal bool Exported { get; private set; }
 
     internal ScrollCapture(ScrollSession session, string downloads)
     {
         this.session = session;
-        Text = "Scroll-Screenshot";
+        Text = "Scrolling screenshot";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -32,22 +32,22 @@ internal sealed class ScrollCapture : Form
             TextAlign = ContentAlignment.MiddleLeft
         };
         Controls.Add(status);
-        AddButton("Erfassen", 12, 126, session.CaptureNow);
-        AddButton("Kopieren", 147, 126, delegate { Finish(Screenshot.Copy); });
-        AddButton("PNG speichern", 282, 126, delegate { Finish(delegate(Bitmap image) { Screenshot.Save(image, downloads); }); });
+        AddButton("Capture", 12, 126, session.CaptureNow);
+        AddButton("Copy", 147, 126, delegate { Finish(Screenshot.Copy); });
+        AddButton("Save as PNG", 282, 126, delegate { Finish(delegate(Bitmap image) { Screenshot.Save(image, downloads); }); });
 
         Location = FindCorner(session.Area);
         session.StatusChanged += ShowStatus;
         if (!Native.ExcludeFromCapture(Handle))
         {
             Dispose();
-            throw new InvalidOperationException("Windows konnte die Scroll-Bedienleiste nicht ausblenden.");
+            throw new InvalidOperationException("Windows could not hide the scroll toolbar from captures.");
         }
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    /// <summary>Wählt die Bildschirmecke, in der die Leiste den Scrollbereich am wenigsten verdeckt.</summary>
+    /// <summary>Picks the screen corner where the toolbar covers the least of the scroll area.</summary>
     private Point FindCorner(Rectangle area)
     {
         Rectangle screen = Screen.FromRectangle(area).WorkingArea;

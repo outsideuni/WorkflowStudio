@@ -12,7 +12,7 @@ internal enum StitchResult
     Limit
 }
 
-/// <summary>Setzt überlappende Aufnahmen desselben Bereichs zu einem langen Bild zusammen.</summary>
+/// <summary>Stitches overlapping captures of the same area into one long image.</summary>
 internal sealed class ScrollStitch : IDisposable
 {
     private const int Columns = 18;
@@ -38,7 +38,7 @@ internal sealed class ScrollStitch : IDisposable
     internal StitchResult Add(Bitmap next)
     {
         if (next.Width != width || next.Height != frameHeight)
-            throw new ArgumentException("Die Größe des Aufnahmebereichs hat sich geändert.");
+            throw new ArgumentException("The size of the capture area has changed.");
 
         byte[] sample = Sample(next);
         if (Score(last, sample, 0, false) <= 0.4) return StitchResult.Unchanged;
@@ -61,7 +61,7 @@ internal sealed class ScrollStitch : IDisposable
 
         if (best == 0 || bestScore > 5 || !(bestScore + 0.75 < still)) return StitchResult.NoOverlap;
 
-        // Eine zweite, fast ebenso gute Verschiebung bedeutet: nicht eindeutig.
+        // A second shift that is almost as good means the match is ambiguous.
         for (int shift = 1; shift <= limit; shift++)
             if (Math.Abs(shift - best) > 4 && scores[shift] <= bestScore + 0.65) return StitchResult.NoOverlap;
 

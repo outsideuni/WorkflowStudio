@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
 
-/// <summary>Der schwebende Kreis. Klick öffnet die Bedienleiste, Ziehen verschiebt ihn, Rechtsklick zeigt das Menü.</summary>
+/// <summary>The floating circle. Click opens the panel, dragging moves it, right-click shows the menu.</summary>
 internal sealed class Bubble : Form
 {
     private const int LogicalDiameter = 56;
@@ -33,7 +33,7 @@ internal sealed class Bubble : Form
         shadow = (int)Math.Round(LogicalShadow * scale);
 
         Text = "Workflow Studio";
-        AccessibleName = "Workflow Studio öffnen";
+        AccessibleName = "Open Workflow Studio";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
@@ -58,7 +58,7 @@ internal sealed class Bubble : Form
         get
         {
             CreateParams parameters = base.CreateParams;
-            // Ohne Aktivierung bleibt beim Klick auf den Kreis das Arbeitsfenster im Vordergrund.
+            // Without activation, clicking the circle keeps the current window in the foreground.
             parameters.ExStyle |= Native.WsExLayered | Native.WsExNoActivate;
             return parameters;
         }
@@ -72,7 +72,7 @@ internal sealed class Bubble : Form
         Render();
     }
 
-    /// <summary>Zeigt kurz ein Häkchen, wenn ein Screenshot fertig ist.</summary>
+    /// <summary>Briefly shows a check mark when a screenshot is done.</summary>
     internal void ShowDone()
     {
         showDone = true;
@@ -93,7 +93,7 @@ internal sealed class Bubble : Form
         if (!IsHandleCreated) return;
         using (Bitmap image = Draw(diameter, shadow, showDone && state == IconState.Idle ? IconState.Done : state))
             Native.SetLayeredImage(Handle, image, Location);
-        // Windows legt randlose Fenster zunächst breiter an. Das Bild gibt die echte Größe vor.
+        // Windows creates borderless windows wider at first. The image sets the real size.
         UpdateBounds();
     }
 
@@ -104,7 +104,7 @@ internal sealed class Bubble : Form
         using (Graphics graphics = Graphics.FromImage(image))
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            // Ein weicher Schatten hebt den Kreis auch von weißen Webseiten ab.
+            // A soft shadow makes the circle stand out on white pages too.
             for (int ring = shadow; ring > 0; ring--)
                 using (var brush = new SolidBrush(Color.FromArgb(9, 0, 0, 0)))
                     graphics.FillEllipse(brush, shadow - ring, shadow - ring + 1, diameter + 2 * ring - 1, diameter + 2 * ring - 1);
@@ -118,7 +118,7 @@ internal sealed class Bubble : Form
         base.OnMouseDown(args);
         if (args.Button == MouseButtons.Right)
         {
-            // Nur ein aktives Fenster schließt sein Menü bei einem Klick daneben.
+            // Only an active window closes its menu on a click elsewhere.
             Native.SetForegroundWindow(Handle);
             return;
         }

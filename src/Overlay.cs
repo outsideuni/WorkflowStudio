@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-/// <summary>Bedienleiste und Ablaufsteuerung. Standardmäßig ist nur der Kreis sichtbar.</summary>
+/// <summary>Control panel and main flow. By default only the circle is visible.</summary>
 internal sealed class Overlay : Form
 {
     private enum SelectionAction
@@ -16,7 +16,7 @@ internal sealed class Overlay : Form
     }
 
     private const int HotkeyId = 1;
-    private const uint HotkeyModifiers = 0x4003; // Strg + Alt, ohne Tastenwiederholung
+    private const uint HotkeyModifiers = 0x4003; // Ctrl + Alt, without key repeat
     private static readonly Color ButtonColor = Color.FromArgb(44, 52, 68);
 
     private readonly string root = Native.DownloadsFolder();
@@ -35,11 +35,8 @@ internal sealed class Overlay : Form
     private ScrollCapture scrolling;
     private Recording current;
 
-    [STAThread]
-    private static void Main()
+    internal static void Run()
     {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
         var overlay = new Overlay();
         Application.Run(overlay.bubble);
     }
@@ -59,16 +56,16 @@ internal sealed class Overlay : Form
 
         state = new Label
         {
-            Text = "Bereit",
+            Text = "Ready",
             Font = new Font("Segoe UI", 12f, FontStyle.Bold),
             AutoEllipsis = true,
             Bounds = new Rectangle(12, 10, 320, 27)
         };
-        record = AddButton("Aufnehmen", 12, 42, 154, ToggleRecording);
+        record = AddButton("Record", 12, 42, 154, ToggleRecording);
         AddButton("Downloads", 174, 42, 158, OpenDownloads);
         microphone = new CheckBox
         {
-            Text = "Mikrofon zusätzlich zum Systemton",
+            Text = "Record microphone with system audio",
             Checked = true,
             AutoSize = true,
             Location = new Point(12, 82)
@@ -79,29 +76,29 @@ internal sealed class Overlay : Form
             Bounds = new Rectangle(12, 111, 320, 20),
             ForeColor = Color.FromArgb(179, 197, 213)
         };
-        AddButton("Kopieren", 12, 134, 154, delegate { SelectArea(SelectionAction.Copy); });
-        AddButton("PNG in Downloads", 174, 134, 158, delegate { SelectArea(SelectionAction.Save); });
-        AddButton("Scroll-Screenshot", 12, 178, 320, delegate { SelectArea(SelectionAction.Scroll); });
+        AddButton("Copy", 12, 134, 154, delegate { SelectArea(SelectionAction.Copy); });
+        AddButton("Save as PNG", 174, 134, 158, delegate { SelectArea(SelectionAction.Save); });
+        AddButton("Scrolling screenshot", 12, 178, 320, delegate { SelectArea(SelectionAction.Scroll); });
         actionStatus = new Label
         {
-            Text = "Der Kreis öffnet und schließt dieses Fenster.",
+            Text = "The circle opens and closes this window.",
             AutoEllipsis = true,
             Bounds = new Rectangle(12, 220, 320, 24),
             ForeColor = Color.FromArgb(179, 197, 213)
         };
-        AddButton("Beenden", 12, 250, 320, bubble.Close);
+        AddButton("Quit", 12, 250, 320, bubble.Close);
         Controls.AddRange(new Control[] { state, microphone, screenshotLabel, actionStatus });
 
         var menu = new ContextMenuStrip();
-        recordItem = new ToolStripMenuItem("Aufnehmen", null, delegate { ToggleRecording(); });
+        recordItem = new ToolStripMenuItem("Record", null, delegate { ToggleRecording(); });
         menu.Items.Add(recordItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Screenshot kopieren", null, delegate { SelectArea(SelectionAction.Copy); });
-        menu.Items.Add("Screenshot als PNG speichern", null, delegate { SelectArea(SelectionAction.Save); });
-        menu.Items.Add("Scroll-Screenshot", null, delegate { SelectArea(SelectionAction.Scroll); });
+        menu.Items.Add("Copy screenshot", null, delegate { SelectArea(SelectionAction.Copy); });
+        menu.Items.Add("Save screenshot as PNG", null, delegate { SelectArea(SelectionAction.Save); });
+        menu.Items.Add("Scrolling screenshot", null, delegate { SelectArea(SelectionAction.Scroll); });
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Downloads öffnen", null, delegate { OpenDownloads(); });
-        menu.Items.Add("Beenden", null, delegate { bubble.Close(); });
+        menu.Items.Add("Open Downloads", null, delegate { OpenDownloads(); });
+        menu.Items.Add("Quit", null, delegate { bubble.Close(); });
         menu.Opened += delegate { Native.ExcludeFromCapture(menu.Handle); };
 
         bubble.ContextMenuStrip = menu;
@@ -125,11 +122,11 @@ internal sealed class Overlay : Form
 
     private void StartUp()
     {
-        // Das Fenster-Handle empfängt das Tastenkürzel auch bei geschlossener Bedienleiste.
+        // The window handle receives the hotkey even while the panel is closed.
         excludeFromCapture = Native.ExcludeFromCapture(Handle) && bubble.IsExcludedFromCapture;
-        if (!excludeFromCapture) actionStatus.Text = "Windows-Aufnahmeausschluss nicht verfügbar.";
+        if (!excludeFromCapture) actionStatus.Text = "Windows can't hide this panel from captures.";
         shortcut = Native.RegisterHotKey(Handle, HotkeyId, HotkeyModifiers, (uint)Keys.F9);
-        if (shortcut) state.Text = "Bereit · Strg + Alt + F9";
+        if (shortcut) state.Text = "Ready · Ctrl + Alt + F9";
     }
 
     private Button AddButton(string text, int x, int y, int width, Action action)
@@ -182,8 +179,8 @@ internal sealed class Overlay : Form
             Native.DwmFlush();
             Rectangle desktop = SystemInformation.VirtualScreen;
             string hint = action == SelectionAction.Scroll
-                ? "Bereich ohne feste Leisten aufziehen, Maustaste halten und mit dem Mausrad scrollen"
-                : "Screenshot-Bereich aufziehen";
+                ? "Select an area without fixed bars, hold the mouse button and turn the wheel"
+                : "Drag to select an area";
             using (Bitmap image = Screenshot.Capture(desktop))
             using (var selection = new SelectionWindow(image, desktop, hint))
             {
@@ -212,7 +209,7 @@ internal sealed class Overlay : Form
         }
         catch (Exception error)
         {
-            actionStatus.Text = "Bereich konnte nicht verarbeitet werden.";
+            actionStatus.Text = "The selected area could not be processed.";
             bubble.Show();
             ShowError(error);
         }
@@ -229,12 +226,12 @@ internal sealed class Overlay : Form
         if (action == SelectionAction.Copy)
         {
             Screenshot.Copy(image);
-            actionStatus.Text = "Kopiert · mit Strg + V einfügen.";
+            actionStatus.Text = "Copied · paste with Ctrl + V.";
         }
         else
         {
             Screenshot.Save(image, root);
-            actionStatus.Text = "Screenshot in Downloads gespeichert.";
+            actionStatus.Text = "Screenshot saved to Downloads.";
         }
         bubble.ShowDone();
     }
@@ -247,7 +244,7 @@ internal sealed class Overlay : Form
             scrolling = null;
             if (capture.Exported)
             {
-                actionStatus.Text = "Scroll-Screenshot fertig.";
+                actionStatus.Text = "Scrolling screenshot done.";
                 bubble.ShowDone();
             }
             Restore(restorePanel);
@@ -270,7 +267,7 @@ internal sealed class Overlay : Form
 
     protected override void OnFormClosing(FormClosingEventArgs args)
     {
-        // Das X klappt nur die Bedienleiste ein. Beendet wird über „Beenden“ oder das Kreismenü.
+        // The X only closes the panel. "Quit" or the circle's menu ends the app.
         if (args.CloseReason == CloseReason.UserClosing)
         {
             args.Cancel = true;
@@ -298,15 +295,15 @@ internal sealed class Overlay : Form
         try
         {
             if (!excludeFromCapture)
-                throw new InvalidOperationException("Windows konnte die Bedienleiste nicht aus der Aufnahme ausblenden.");
+                throw new InvalidOperationException("Windows could not hide the panel from the recording.");
             var recording = new Recording(Recording.LocateFfmpeg(), root, IsOwnWindow);
             recording.Start(microphone.Checked);
             current = recording;
             timer.Start();
-            record.Text = recordItem.Text = "Stopp";
+            record.Text = recordItem.Text = "Stop";
             record.BackColor = Color.FromArgb(164, 46, 65);
             microphone.Enabled = false;
-            actionStatus.Text = shortcut ? "Strg + Alt + F9 beendet die Aufnahme." : "„Stopp“ beendet die Aufnahme.";
+            actionStatus.Text = shortcut ? "Ctrl + Alt + F9 stops the recording." : "Click Stop to finish the recording.";
             bubble.SetState(IconState.Recording);
             ShowElapsed();
         }
@@ -327,7 +324,7 @@ internal sealed class Overlay : Form
     private void ShowElapsed()
     {
         TimeSpan elapsed = current.Elapsed;
-        state.Text = String.Format("Aufnahme läuft · {0:00}:{1:00}:{2:00}", (int)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);
+        state.Text = String.Format("Recording · {0:00}:{1:00}:{2:00}", (int)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);
     }
 
     private async Task StopRecording()
@@ -335,21 +332,21 @@ internal sealed class Overlay : Form
         finishing = true;
         timer.Stop();
         record.Enabled = recordItem.Enabled = false;
-        state.Text = "MP4 wird erstellt …";
+        state.Text = "Creating MP4 …";
         bubble.SetState(IconState.Busy);
         bool saved = false;
         try
         {
             string warning = await current.FinishAsync();
             saved = true;
-            state.Text = warning == null ? "In Downloads gespeichert" : "Gespeichert · Audio prüfen";
-            actionStatus.Text = "Der Kreis öffnet und schließt dieses Fenster.";
+            state.Text = warning == null ? "Saved to Downloads" : "Saved · check the audio";
+            actionStatus.Text = "The circle opens and closes this window.";
             if (warning != null) MessageBox.Show(bubble, warning, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception error)
         {
-            state.Text = "Export fehlgeschlagen";
-            MessageBox.Show(bubble, error.Message + "\r\n\r\nRohaufnahme:\r\n" + current.Draft, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            state.Text = "Export failed";
+            MessageBox.Show(bubble, error.Message + "\r\n\r\nRaw recording:\r\n" + current.Draft, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -357,7 +354,7 @@ internal sealed class Overlay : Form
             finishing = false;
             microphone.Enabled = true;
             record.Enabled = recordItem.Enabled = true;
-            record.Text = recordItem.Text = "Aufnehmen";
+            record.Text = recordItem.Text = "Record";
             record.BackColor = ButtonColor;
             bubble.SetState(IconState.Idle);
             if (saved) bubble.ShowDone();

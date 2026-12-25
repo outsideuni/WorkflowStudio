@@ -1,0 +1,56 @@
+WORKFLOW STUDIO
+
+Extract WorkflowStudio.exe and open it. It runs on its own, for example from
+your desktop. Only screen recording also needs FFmpeg, see below.
+
+THE CIRCLE
+
+After the start, a white circle with a grey camera floats in the top right
+corner of your screen.
+
+- Click: open or close the panel
+- Drag: move the circle
+- Right-click: menu with all functions and "Quit"
+
+During a recording, the camera turns into a red square. A check mark shows
+that a screenshot or a video is done. The X only closes the panel. "Quit"
+ends the app.
+
+SCREENSHOTS
+
+1. Click "Copy" or "Save as PNG".
+2. Drag to select an area and release the mouse button.
+
+Press Esc to cancel.
+
+LONG PAGES: HOLD AND SCROLL
+
+1. Click "Copy", "Save as PNG" or "Scrolling screenshot".
+2. Drag to select an area and keep the mouse button held.
+   Leave fixed headers and the scroll bar outside if you can.
+3. Turn the mouse wheel down. The page scrolls and is captured as you go.
+4. Release the mouse button. "Copy" and "Save as PNG" give you the long image
+   right away. "Scrolling screenshot" shows a small toolbar where you can keep
+   scrolling, copy or save.
+
+With "Scrolling screenshot" you can also release the mouse button first and
+scroll afterwards. If you scroll with the keyboard or the scroll bar, click
+"Capture" after each step.
+
+If the app reports no clear overlap, scroll back a little and continue in
+smaller steps.
+
+RECORDING
+
+"Record" or Ctrl+Alt+F9 starts recording the desktop with system audio and,
+if you like, your microphone. "Stop" or Ctrl+Alt+F9 again exports the MP4 to
+your Downloads folder. Mouse clicks are highlighted in the video.
+
+The circle, the panel and the area selection never appear in recordings or
+screenshots.
+
+REQUIREMENTS
+
+Windows 11, or Windows 10 version 2004 or later, and .NET Framework 4.8.
+Screen recording needs FFmpeg with gdigrab, libx264 and libass, either next
+to the EXE or in your PATH.

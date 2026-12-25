@@ -112,7 +112,7 @@ internal static class Native
 
     internal static bool ExcludeFromCapture(IntPtr window)
     {
-        // WDA_EXCLUDEFROMCAPTURE gibt es ab Windows 10 Version 2004.
+        // WDA_EXCLUDEFROMCAPTURE exists since Windows 10 version 2004.
         return Environment.OSVersion.Version.Build >= 19041 && SetWindowDisplayAffinity(window, ExcludeAffinity);
     }
 
@@ -126,7 +126,7 @@ internal static class Native
         return (GetAsyncKeyState(key) & 0x8000) != 0;
     }
 
-    /// <summary>Physischer Zustand der primären Maustaste, auch bei vertauschten Tasten.</summary>
+    /// <summary>Physical state of the primary mouse button, even if the buttons are swapped.</summary>
     internal static bool IsPrimaryButtonDown()
     {
         return IsKeyDown(GetSystemMetrics(SwapButtonMetric) != 0 ? 0x02 : 0x01);
@@ -182,7 +182,7 @@ internal static class Native
         }
     }
 
-    /// <summary>Zeichnet ein Fenster mit weichen, transparenten Kanten.</summary>
+    /// <summary>Draws a window with soft, transparent edges.</summary>
     internal static void SetLayeredImage(IntPtr window, Bitmap image, Point position)
     {
         IntPtr screen = GetDC(IntPtr.Zero);

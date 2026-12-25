@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 /// <summary>
-/// Beobachtet das Mausrad über einem festen Bildschirmbereich und erfasst ihn laufend,
-/// solange die Seite darunter scrollt. Die Mausereignisse gehen unverändert an die Seite.
+/// Watches the mouse wheel over a fixed screen area and keeps capturing it
+/// while the page below scrolls. Mouse events reach the page unchanged.
 /// </summary>
 internal sealed class ScrollSession : IDisposable
 {
@@ -32,7 +32,7 @@ internal sealed class ScrollSession : IDisposable
     internal Rectangle Area { get { return area; } }
     internal string Status { get; private set; }
 
-    /// <summary>False, wenn zuletzt ein Abschnitt nicht angefügt werden konnte.</summary>
+    /// <summary>False if the last section could not be added.</summary>
     internal bool IsComplete { get; private set; }
 
     internal static bool IsLargeEnough(Rectangle area)
@@ -43,7 +43,7 @@ internal sealed class ScrollSession : IDisposable
     internal ScrollSession(Rectangle area)
     {
         if (!IsLargeEnough(area))
-            throw new InvalidOperationException("Ziehe einen größeren Scrollbereich auf, damit Abschnitte überlappen können.");
+            throw new InvalidOperationException("Select a larger area so that the sections can overlap.");
         this.area = area;
         IsComplete = true;
         Native.DwmFlush();
@@ -54,8 +54,8 @@ internal sealed class ScrollSession : IDisposable
             mouseCallback = OnMouse;
             hook = Native.SetWindowsHookEx(Native.WhMouseLowLevel, mouseCallback, Native.GetModuleHandle(null), 0);
             Status = hook == IntPtr.Zero
-                ? "Nach jedem Scrollschritt auf „Erfassen“ klicken."
-                : "Scrolle mit dem Mausrad nach unten. Die Seite wird dabei laufend erfasst.";
+                ? "Click Capture after each scroll step."
+                : "Scroll down with the mouse wheel. The page is captured as you go.";
             timer.Tick += delegate { Tick(); };
             UpdateFrame();
             frame.Show();
@@ -68,8 +68,8 @@ internal sealed class ScrollSession : IDisposable
     }
 
     /// <summary>
-    /// Scrollt die Seite, solange die Maustaste gehalten wird. Liefert true nach dem Loslassen
-    /// und false, wenn mit Esc abgebrochen wurde.
+    /// Scrolls the page while the mouse button is held. Returns true after the button is released
+    /// and false if it was cancelled with Esc.
     /// </summary>
     internal Task<bool> HoldAsync(int firstDelta)
     {
@@ -78,12 +78,12 @@ internal sealed class ScrollSession : IDisposable
         UpdateFrame();
         Native.ActivateWindowAt(Cursor.Position);
         NoteScroll();
-        // Die erste Raste hat das Auswahlfenster verbraucht. Die Seite bekommt sie hier nachgereicht.
+        // The selection window consumed the first wheel step, so it is passed on to the page here.
         Native.SendWheel(firstDelta);
         return hold.Task;
     }
 
-    /// <summary>Erfasst den aktuellen Stand sofort.</summary>
+    /// <summary>Captures the current state immediately.</summary>
     internal void CaptureNow()
     {
         scrolling = false;
@@ -155,23 +155,23 @@ internal sealed class ScrollSession : IDisposable
             Native.DwmFlush();
             StitchResult result;
             using (Bitmap image = Screenshot.Capture(area)) result = stitch.Add(image);
-            // Mitten in der Scrollanimation darf ein Bild unbrauchbar sein, das nächste passt meist wieder.
+            // A frame may be unusable in the middle of a scroll animation. The next one usually fits again.
             if (result == StitchResult.NoOverlap && !settled) return;
             IsComplete = result == StitchResult.Added || result == StitchResult.Unchanged;
             switch (result)
             {
                 case StitchResult.Added:
-                    Status = stitch.Height + " px erfasst · weiter scrollen oder Ergebnis ausgeben.";
+                    Status = stitch.Height + " px captured · keep scrolling, or copy or save the result.";
                     break;
                 case StitchResult.Unchanged:
                     if (settled)
-                        Status = stitch.Height + " px erfasst · kein neuer Abschnitt sichtbar.";
+                        Status = stitch.Height + " px captured · nothing new visible.";
                     break;
                 case StitchResult.NoOverlap:
-                    Status = "Keine eindeutige Überlappung. Etwas zurückscrollen, dann in kleineren Schritten weiter.";
+                    Status = "No clear overlap. Scroll back a little, then continue in smaller steps.";
                     break;
                 case StitchResult.Limit:
-                    Status = "Maximale Bildgröße erreicht. Das bisherige Bild kann ausgegeben werden.";
+                    Status = "Maximum image size reached. You can copy or save the image so far.";
                     break;
             }
         }
@@ -191,7 +191,7 @@ internal sealed class ScrollSession : IDisposable
     private void UpdateFrame()
     {
         string text = stitch.Height + " px";
-        if (buttonHeld) text += IsComplete ? "   ·   Loslassen: fertig, Esc: abbrechen" : "   ·   Zu schnell, bitte etwas zurückscrollen";
+        if (buttonHeld) text += IsComplete ? "   ·   Release: done, Esc: cancel" : "   ·   Too fast, scroll back a little";
         frame.SetLabel(text);
     }
 

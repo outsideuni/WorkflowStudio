@@ -1,4 +1,4 @@
-<img src="assets/icon.png" width="96" alt="Workflow Studio icon: a red dot inside a white circle with a red ring">
+<img src="assets/icon.png" width="96" alt="Workflow Studio icon: a grey camera inside a white circle with a grey ring">
 
 # Workflow Studio
 
@@ -6,7 +6,7 @@ Screenshots, scrolling screenshots and screen recording for Windows, all from on
 
 **[⬇ Download the latest version](https://github.com/outsideuni/WorkflowStudio/releases/latest)** · Windows 10 (2004 or later) and Windows 11
 
-![The floating circle with its control panel open on top of a web page](docs/overlay.png)
+<img src="docs/overlay.png" width="560" alt="The floating circle with its control panel open">
 
 ## Features
 
@@ -23,11 +23,11 @@ Screenshots, scrolling screenshots and screen recording for Windows, all from on
 | :---: | :---: |
 | <img src="docs/selection.png" width="520" alt="Selected area on a dimmed screen, with its size shown in the corner"> | <img src="docs/scrolling-screenshot.png" width="260" alt="The complete page as one long image"> |
 
-Leave fixed headers and the scroll bar outside your selection. If the app reports that sections don't overlap, scroll back a little and continue in smaller steps.
+Leave fixed headers and the scroll bar outside your selection. If the app reports no clear overlap, scroll back a little and continue in smaller steps.
 
 ## Quick start
 
-1. Download the ZIP from the [latest release](https://github.com/outsideuni/WorkflowStudio/releases/latest) and extract the **whole folder**. The two NAudio DLLs have to stay next to the EXE.
+1. Download the ZIP from the [latest release](https://github.com/outsideuni/WorkflowStudio/releases/latest) and extract it.
 2. Run `WorkflowStudio.exe`. The circle appears in the top right corner of your screen.
 3. Only for screen recording: install [FFmpeg](https://ffmpeg.org/download.html) and add it to your PATH, or put `ffmpeg.exe` next to `WorkflowStudio.exe`.
 
@@ -36,21 +36,19 @@ Leave fixed headers and the scroll bar outside your selection. If the app report
 
 ## Using the panel
 
-The interface is currently in German. This is what the buttons do:
-
 | Button | What it does |
 | --- | --- |
-| **Aufnehmen** | Starts recording the whole desktop. Click **Stopp** to finish. `Ctrl` + `Alt` + `F9` does both. |
-| **Mikrofon zusätzlich zum Systemton** | Records your microphone as well as the system audio |
-| **Kopieren** | Copies the selected area to the clipboard |
-| **PNG in Downloads** | Saves the selected area as a PNG |
-| **Scroll-Screenshot** | Takes a long screenshot and lets you keep scrolling before you copy or save it |
+| **Record** | Starts recording the whole desktop. Click **Stop** to finish. `Ctrl` + `Alt` + `F9` does both. |
+| **Record microphone with system audio** | Adds your microphone to the recording |
+| **Copy** | Copies the selected area to the clipboard |
+| **Save as PNG** | Saves the selected area to your Downloads folder |
+| **Scrolling screenshot** | Takes a long screenshot and lets you keep scrolling before you copy or save it |
 | **Downloads** | Opens your Downloads folder |
-| **Beenden** | Quits the app. The X only closes the panel. |
+| **Quit** | Ends the app. The X only closes the panel. |
 
-Holding the mouse button and scrolling also works with **Kopieren** and **PNG in Downloads**. Press `Esc` to cancel a selection.
+Holding the mouse button and scrolling also works with **Copy** and **Save as PNG**. Press `Esc` to cancel a selection.
 
-The full manual is available in German: [Anleitung.txt](Anleitung.txt).
+For more details, see the [manual](Manual.txt).
 
 ## Requirements
 
@@ -73,6 +71,7 @@ The result is in `dist\`.
 
 | File | Purpose |
 | --- | --- |
+| `src/Program.cs` | Entry point, loads the embedded libraries |
 | `src/Overlay.cs` | Control panel and main flow |
 | `src/Bubble.cs`, `src/RecordIcon.cs` | Floating circle and icon |
 | `src/Screenshot.cs`, `src/SelectionWindow.cs` | Screenshots and area selection |
@@ -85,4 +84,4 @@ The result is in `dist\`.
 
 ## Third-party software
 
-[NAudio](https://github.com/naudio/NAudio) 2.2.1 is included in `lib/` under the MIT License. See [lib/NAudio-LICENSE.txt](lib/NAudio-LICENSE.txt).
+[NAudio](https://github.com/naudio/NAudio) 2.2.1 is included in `lib/`, embedded into the EXE and licensed under the MIT License. See [lib/NAudio-LICENSE.txt](lib/NAudio-LICENSE.txt).

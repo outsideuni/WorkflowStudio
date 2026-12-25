@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-/// <summary>Eine Desktopaufnahme: FFmpeg für das Bild, WASAPI für den Ton, Mausklicks als Untertitelspur.</summary>
+/// <summary>A desktop recording: FFmpeg for video, WASAPI for audio, mouse clicks as a subtitle track.</summary>
 internal sealed class Recording
 {
     private const int LeftDown = 0x0201;
@@ -53,7 +53,7 @@ internal sealed class Recording
         this.ignoreClick = ignoreClick;
         folder = root;
         name = "Workflow_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
-        draft = Path.Combine(folder, name + "_Rohaufnahme");
+        draft = Path.Combine(folder, name + "_Raw");
         desktop = SystemInformation.VirtualScreen;
         mouseCallback = OnMouse;
     }
@@ -65,14 +65,14 @@ internal sealed class Recording
         {
             Func<double> time = delegate { return clock.Elapsed.TotalSeconds; };
             systemTrack = new AudioTrack(Path.Combine(draft, "system.wav"), true, time);
-            if (microphone) microphoneTrack = new AudioTrack(Path.Combine(draft, "stimme.wav"), false, time);
+            if (microphone) microphoneTrack = new AudioTrack(Path.Combine(draft, "voice.wav"), false, time);
             hook = Native.SetWindowsHookEx(Native.WhMouseLowLevel, mouseCallback, Native.GetModuleHandle(null), 0);
             if (hook == IntPtr.Zero) throw new Win32Exception();
             clockEpoch = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds;
             clock.Start();
             systemTrack.Start();
             if (microphoneTrack != null) microphoneTrack.Start();
-            video = StartProcess("-hide_banner -nostats -f gdigrab -framerate 30 -draw_mouse 1 -i desktop -vf pad=ceil(iw/2)*2:ceil(ih/2)*2 -c:v libx264 -preset ultrafast -crf 17 -pix_fmt yuv420p bild.mkv", true);
+            video = StartProcess("-hide_banner -nostats -f gdigrab -framerate 30 -draw_mouse 1 -i desktop -vf pad=ceil(iw/2)*2:ceil(ih/2)*2 -c:v libx264 -preset ultrafast -crf 17 -pix_fmt yuv420p video.mkv", true);
             videoLog = video.StandardError.ReadToEndAsync();
         }
         catch
@@ -89,7 +89,7 @@ internal sealed class Recording
         }
     }
 
-    /// <summary>Beendet die Aufnahme und exportiert das MP4. Liefert Warnungen zum Ton oder null.</summary>
+    /// <summary>Stops the recording and exports the MP4. Returns audio warnings or null.</summary>
     internal async Task<string> FinishAsync()
     {
         clock.Stop();
@@ -104,20 +104,20 @@ internal sealed class Recording
             }
             catch (IOException)
             {
-                // FFmpeg hat sich in der Zwischenzeit selbst beendet.
+                // FFmpeg has already exited on its own.
             }
         }
 
         var warnings = new List<string>();
-        bool systemAudio = CheckAudio(systemTrack, await systemStopped, "Systemton", warnings);
-        bool microphoneAudio = microphoneTrack != null && CheckAudio(microphoneTrack, await microphoneStopped, "Mikrofon", warnings);
+        bool systemAudio = CheckAudio(systemTrack, await systemStopped, "System audio", warnings);
+        bool microphoneAudio = microphoneTrack != null && CheckAudio(microphoneTrack, await microphoneStopped, "Microphone", warnings);
 
         try
         {
             if (!await Task.Run(() => video.WaitForExit(15000)))
             {
                 video.Kill();
-                throw new InvalidOperationException("Die Bildschirmaufnahme konnte nicht sauber beendet werden.");
+                throw new InvalidOperationException("The screen recording could not be stopped cleanly.");
             }
             string captureError = await videoLog;
             if (video.ExitCode != 0) throw new InvalidOperationException(captureError);
@@ -138,7 +138,7 @@ internal sealed class Recording
         bool markers = clicks.Count > 0;
         if (markers) WriteMarkers();
 
-        string arguments = "-hide_banner -loglevel error -i bild.mkv ";
+        string arguments = "-hide_banner -loglevel error -i video.mkv ";
         var filters = new List<string>();
         if (systemAudio)
         {
@@ -147,7 +147,7 @@ internal sealed class Recording
         }
         if (microphoneAudio)
         {
-            arguments += "-i stimme.wav ";
+            arguments += "-i voice.wav ";
             filters.Add(AlignAudio(filters.Count + 1, microphoneTrack));
         }
         arguments += "-map 0:v:0 ";
@@ -158,8 +158,8 @@ internal sealed class Recording
                 : "[a1]";
             arguments += "-filter_complex \"" + String.Join(";", filters) + ";" + mix + "apad[mix]\" -map \"[mix]\" -c:a aac -b:a 192k -shortest ";
         }
-        arguments += markers ? "-vf ass=markierungen.ass -c:v libx264 -preset veryfast -crf 18 " : "-c:v copy ";
-        arguments += "-movflags +faststart aufnahme.mp4";
+        arguments += markers ? "-vf ass=markers.ass -c:v libx264 -preset veryfast -crf 18 " : "-c:v copy ";
+        arguments += "-movflags +faststart recording.mp4";
 
         using (Process export = StartProcess(arguments, false))
         {
@@ -168,12 +168,12 @@ internal sealed class Recording
             if (export.ExitCode != 0) throw new InvalidOperationException(error);
         }
 
-        File.Move(Path.Combine(draft, "aufnahme.mp4"), VideoPath);
-        if (microphoneAudio) File.Move(Path.Combine(draft, "stimme.wav"), Path.Combine(folder, name + "_Stimme.wav"));
+        File.Move(Path.Combine(draft, "recording.mp4"), VideoPath);
+        if (microphoneAudio) File.Move(Path.Combine(draft, "voice.wav"), Path.Combine(folder, name + "_Voice.wav"));
         if (warnings.Count > 0) return String.Join(Environment.NewLine, warnings);
 
-        File.Delete(Path.Combine(draft, "bild.mkv"));
-        File.Delete(Path.Combine(draft, "markierungen.ass"));
+        File.Delete(Path.Combine(draft, "video.mkv"));
+        File.Delete(Path.Combine(draft, "markers.ass"));
         File.Delete(Path.Combine(draft, "system.wav"));
         Directory.Delete(draft);
         return null;
@@ -189,7 +189,7 @@ internal sealed class Recording
             string candidate = Path.Combine(entry.Trim().Trim('"'), "ffmpeg.exe");
             if (File.Exists(candidate)) return Path.GetFullPath(candidate);
         }
-        throw new FileNotFoundException("FFmpeg fehlt. Lege ffmpeg.exe neben WorkflowStudio.exe oder füge FFmpeg zum PATH hinzu.");
+        throw new FileNotFoundException("FFmpeg is missing. Put ffmpeg.exe next to WorkflowStudio.exe or add FFmpeg to your PATH.");
     }
 
     private IntPtr OnMouse(int code, IntPtr message, IntPtr data)
@@ -227,7 +227,7 @@ internal sealed class Recording
     private static bool CheckAudio(AudioTrack track, Exception error, string label, List<string> warnings)
     {
         if (error != null) warnings.Add(label + ": " + error.Message);
-        else if (!track.HasSamples) warnings.Add(label + ": Keine Audiodaten empfangen.");
+        else if (!track.HasSamples) warnings.Add(label + ": No audio data received.");
         return track.HasSamples;
     }
 
@@ -245,7 +245,7 @@ internal sealed class Recording
     {
         int width = desktop.Width + desktop.Width % 2;
         int height = desktop.Height + desktop.Height % 2;
-        using (var writer = new StreamWriter(Path.Combine(draft, "markierungen.ass")))
+        using (var writer = new StreamWriter(Path.Combine(draft, "markers.ass")))
         {
             writer.WriteLine("[Script Info]\nScriptType: v4.00+\nPlayResX: {0}\nPlayResY: {1}\nWrapStyle: 2\n", width, height);
             writer.WriteLine("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding");

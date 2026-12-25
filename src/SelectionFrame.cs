@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-/// <summary>Rahmen um den Scrollbereich. Maus und Mausrad gehen durch ihn hindurch an die Seite.</summary>
+/// <summary>Frame around the scroll area. Mouse and wheel input pass through it to the page.</summary>
 internal sealed class SelectionFrame : Form
 {
     private const int Border = 3;
@@ -10,7 +10,7 @@ internal sealed class SelectionFrame : Form
 
     internal SelectionFrame(Rectangle area)
     {
-        Text = "Scrollbereich";
+        Text = "Scroll area";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -23,7 +23,7 @@ internal sealed class SelectionFrame : Form
         if (!Native.ExcludeFromCapture(Handle))
         {
             Dispose();
-            throw new InvalidOperationException("Windows konnte den Scroll-Rahmen nicht von Aufnahmen ausschließen.");
+            throw new InvalidOperationException("Windows could not hide the scroll frame from captures.");
         }
     }
 
