@@ -21,8 +21,8 @@ internal sealed class ScrollCapture : Form
         TopMost = true;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(420, 104);
-        BackColor = Color.FromArgb(25, 29, 39);
-        ForeColor = Color.WhiteSmoke;
+        BackColor = Color.White;
+        ForeColor = Theme.Gray;
         Font = new Font("Segoe UI", 9f);
 
         status = new Label
@@ -67,13 +67,7 @@ internal sealed class ScrollCapture : Form
 
     private void AddButton(string label, int x, int width, Action action)
     {
-        var button = new Button
-        {
-            Text = label,
-            Bounds = new Rectangle(x, 58, width, 34),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(44, 52, 68)
-        };
+        var button = new FlatButton { Text = label, Bounds = new Rectangle(x, 58, width, 34) };
         button.Click += delegate { action(); };
         Controls.Add(button);
     }

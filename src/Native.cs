@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 internal static class Native
 {
@@ -72,6 +73,18 @@ internal static class Native
     internal static extern bool SetForegroundWindow(IntPtr window);
 
     [DllImport("user32.dll")]
+    internal static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint code, uint type);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ToUnicode(uint key, uint scan, byte[] state, [Out] char[] text, int size, uint flags);
+
+    [DllImport("user32.dll")]
     private static extern IntPtr WindowFromPoint(Point point);
 
     [DllImport("user32.dll")]
@@ -107,8 +120,80 @@ internal static class Native
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr item);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IconInfo
+    {
+        public bool IsIcon;
+        public int HotspotX;
+        public int HotspotY;
+        public IntPtr Mask;
+        public IntPtr Color;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetIconInfo(IntPtr icon, out IconInfo info);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr CreateIconIndirect(ref IconInfo info);
+
+    [DllImport("user32.dll")]
+    internal static extern bool DestroyIcon(IntPtr icon);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool UpdateLayeredWindow(IntPtr window, IntPtr screen, ref Point position, ref Size size, IntPtr source, ref Point sourcePosition, int key, ref BlendFunction blend, int flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapHeader
+    {
+        public int Size;
+        public int Width;
+        public int Height;
+        public short Planes;
+        public short BitCount;
+        public int Compression;
+        public int ImageSize;
+        public int XPerMeter;
+        public int YPerMeter;
+        public int ColorsUsed;
+        public int ColorsImportant;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct UpdateInfo
+    {
+        public int Size;
+        public IntPtr Screen;
+        public IntPtr Position;
+        public IntPtr WindowSize;
+        public IntPtr Source;
+        public IntPtr SourcePosition;
+        public int Key;
+        public IntPtr Blend;
+        public int Flags;
+        public IntPtr Changed;
+    }
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    private static extern IntPtr CreateDIBSection(IntPtr context, ref BitmapHeader header, uint usage, out IntPtr bits, IntPtr section, uint offset);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UpdateLayeredWindowIndirect(IntPtr window, ref UpdateInfo info);
+
+    [DllImport("user32.dll")]
+    internal static extern int GetWindowLong(IntPtr window, int index);
+
+    [DllImport("user32.dll")]
+    internal static extern int SetWindowLong(IntPtr window, int index, int value);
+
+    [DllImport("user32.dll")]
+    private static extern bool SystemParametersInfo(uint action, uint parameter, out bool value, uint flags);
+
+    /// <summary>The "Animation effects" switch in the Windows settings.</summary>
+    internal static bool AnimationsEnabled()
+    {
+        bool enabled;
+        return !SystemParametersInfo(0x1042, 0, out enabled, 0) || enabled;
+    }
 
     internal static bool ExcludeFromCapture(IntPtr window)
     {
@@ -130,6 +215,51 @@ internal static class Native
     internal static bool IsPrimaryButtonDown()
     {
         return IsKeyDown(GetSystemMetrics(SwapButtonMetric) != 0 ? 0x02 : 0x01);
+    }
+
+    /// <summary>Puts a window above the other topmost windows and leaves the keyboard where it is.</summary>
+    internal static void Raise(IntPtr window)
+    {
+        SetWindowPos(window, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+    }
+
+    /// <summary>The character on a key of the current keyboard layout, or 0.</summary>
+    internal static char KeyCharacter(Keys key)
+    {
+        return (char)(MapVirtualKey((uint)key, 2) & 0x7FFF);
+    }
+
+    /// <summary>Tells whether Ctrl + Alt with this key types something. AltGr + Q is @ on a German keyboard, for example.</summary>
+    internal static bool TypesCharacter(Keys key, bool shift)
+    {
+        var state = new byte[256];
+        state[(int)Keys.ControlKey] = state[(int)Keys.Menu] = 0x80;
+        if (shift) state[(int)Keys.ShiftKey] = 0x80;
+        var text = new char[8];
+        // Flag 4 leaves the state of dead keys alone.
+        int count = ToUnicode((uint)key, MapVirtualKey((uint)key, 0), state, text, text.Length, 4);
+        return count != 0 && (count < 0 || !Char.IsControl(text[0]));
+    }
+
+    /// <summary>Turns an image into a mouse pointer. Free the handle with <see cref="DestroyIcon"/>.</summary>
+    internal static IntPtr CreateCursor(Bitmap image, Point hotspot)
+    {
+        IntPtr icon = image.GetHicon();
+        IconInfo info;
+        GetIconInfo(icon, out info);
+        try
+        {
+            info.IsIcon = false;
+            info.HotspotX = hotspot.X;
+            info.HotspotY = hotspot.Y;
+            return CreateIconIndirect(ref info);
+        }
+        finally
+        {
+            DeleteObject(info.Mask);
+            DeleteObject(info.Color);
+            DestroyIcon(icon);
+        }
     }
 
     internal static void SendWheel(int delta)
@@ -179,6 +309,57 @@ internal static class Native
         finally
         {
             ReleaseDC(IntPtr.Zero, source);
+        }
+    }
+
+    /// <summary>Creates an image whose pixels are shared with a device context.</summary>
+    internal static void CreateSurface(Size size, out IntPtr memory, out IntPtr bitmap, out IntPtr previous, out IntPtr bits)
+    {
+        // A negative height puts the first row at the top.
+        var header = new BitmapHeader { Size = 40, Width = size.Width, Height = -size.Height, Planes = 1, BitCount = 32 };
+        memory = CreateCompatibleDC(IntPtr.Zero);
+        bitmap = CreateDIBSection(memory, ref header, 0, out bits, IntPtr.Zero, 0);
+        if (bitmap == IntPtr.Zero)
+        {
+            int error = Marshal.GetLastWin32Error();
+            DeleteDC(memory);
+            throw new Win32Exception(error);
+        }
+        previous = SelectObject(memory, bitmap);
+    }
+
+    internal static void DeleteSurface(IntPtr memory, IntPtr bitmap, IntPtr previous)
+    {
+        SelectObject(memory, previous);
+        DeleteObject(bitmap);
+        DeleteDC(memory);
+    }
+
+    /// <summary>Shows a surface in a layered window. Windows only copies the changed part.</summary>
+    internal static bool UpdateSurface(IntPtr window, IntPtr memory, Point position, Size size, Rectangle changed)
+    {
+        // Position, size, source position, blend function and changed rectangle, one after the other.
+        IntPtr block = Marshal.AllocHGlobal(44);
+        try
+        {
+            var values = new[] { position.X, position.Y, size.Width, size.Height, 0, 0, 0x01FF0000, changed.Left, changed.Top, changed.Right, changed.Bottom };
+            Marshal.Copy(values, 0, block, values.Length);
+            var info = new UpdateInfo
+            {
+                Size = Marshal.SizeOf(typeof(UpdateInfo)),
+                Position = block,
+                WindowSize = block + 8,
+                Source = memory,
+                SourcePosition = block + 16,
+                Blend = block + 24,
+                Flags = 2,
+                Changed = block + 28
+            };
+            return UpdateLayeredWindowIndirect(window, ref info);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(block);
         }
     }
 

@@ -9,6 +9,7 @@
 
 # Local recordings
 *.mp4
+!/docs/*.mp4
 *.mkv
 *.wav
 

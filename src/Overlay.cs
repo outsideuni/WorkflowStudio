@@ -5,30 +5,30 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-/// <summary>Control panel and main flow. By default only the circle is visible.</summary>
+/// <summary>Main flow and the buttons of the panel. By default only the circle is visible.</summary>
 internal sealed class Overlay : Form
 {
-    private enum SelectionAction
-    {
-        Copy,
-        Save,
-        Scroll
-    }
-
-    private const int HotkeyId = 1;
-    private const uint HotkeyModifiers = 0x4003; // Ctrl + Alt, without key repeat
-    private static readonly Color ButtonColor = Color.FromArgb(44, 52, 68);
+    private const int ContentWidth = 352;
+    private const int ContentHeight = 292;
+    private const int Margins = 16;
+    private const string DefaultStatus = "Click the icon to close this panel.";
 
     private readonly string root = Native.DownloadsFolder();
     private readonly Bubble bubble = new Bubble();
-    private readonly Label state;
-    private readonly Button record;
-    private readonly CheckBox microphone;
+    private readonly Shortcuts shortcuts = new Shortcuts(Shortcuts.DefaultFile);
+    private readonly FlatButton shortcutAction;
+    private readonly KeyBox shortcutKeys;
+    private readonly FlatButton changeShortcut;
+    private readonly FlatButton record;
+    private readonly FlatCheckBox microphone;
     private readonly Label actionStatus;
     private readonly ToolStripMenuItem recordItem;
     private readonly Timer timer = new Timer { Interval = 250 };
+    private readonly Timer fade = new Timer { Interval = 10 };
+    private AppAction selectedAction = AppAction.Record;
+    private QuickDraw drawing;
+    private bool choosingKeys;
     private bool excludeFromCapture;
-    private bool shortcut;
     private bool choosing;
     private bool finishing;
     private bool closeAfterExport;
@@ -43,73 +43,68 @@ internal sealed class Overlay : Form
 
     internal Overlay()
     {
-        Text = "Workflow Studio";
+        Text = "Workflow Studio Overlay App";
         TopMost = true;
         ShowInTaskbar = false;
-        FormBorderStyle = FormBorderStyle.FixedToolWindow;
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(344, 294);
+        FormBorderStyle = FormBorderStyle.None;
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size(Theme.Px(ContentWidth), Theme.Px(ContentHeight));
         StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(25, 29, 39);
-        ForeColor = Color.WhiteSmoke;
-        Font = new Font("Segoe UI", 9f);
+        BackColor = Color.White;
+        ForeColor = Theme.Gray;
+        Font = Theme.TextFont(12, false);
+        KeyPreview = true;
+        Opacity = 0;
+        Owner = bubble;
 
-        state = new Label
-        {
-            Text = "Ready",
-            Font = new Font("Segoe UI", 12f, FontStyle.Bold),
-            AutoEllipsis = true,
-            Bounds = new Rectangle(12, 10, 320, 27)
-        };
-        record = AddButton("Record", 12, 42, 154, ToggleRecording);
-        AddButton("Downloads", 174, 42, 158, OpenDownloads);
-        microphone = new CheckBox
+        AddLabel("Keyboard shortcut", 0);
+        shortcutAction = AddButton("", 0, 20, 148, ShowActionMenu);
+        shortcutAction.Arrow = true;
+        shortcutKeys = new KeyBox { Bounds = Scaled(154, 20, 122, 32) };
+        changeShortcut = AddButton("Change", 282, 20, 70, ToggleKeyChoice);
+        record = AddButton("Record", 0, 66, 173, ToggleRecording);
+        record.Fill = Theme.Gray;
+        AddButton("Downloads", 179, 66, 173, OpenDownloads);
+        microphone = new FlatCheckBox
         {
             Text = "Record microphone with system audio",
             Checked = true,
-            AutoSize = true,
-            Location = new Point(12, 82)
+            Bounds = Scaled(0, 104, ContentWidth, 26)
         };
-        var screenshotLabel = new Label
-        {
-            Text = "Screenshot",
-            Bounds = new Rectangle(12, 111, 320, 20),
-            ForeColor = Color.FromArgb(179, 197, 213)
-        };
-        AddButton("Copy", 12, 134, 154, delegate { SelectArea(SelectionAction.Copy); });
-        AddButton("Save as PNG", 174, 134, 158, delegate { SelectArea(SelectionAction.Save); });
-        AddButton("Scrolling screenshot", 12, 178, 320, delegate { SelectArea(SelectionAction.Scroll); });
-        actionStatus = new Label
-        {
-            Text = "The circle opens and closes this window.",
-            AutoEllipsis = true,
-            Bounds = new Rectangle(12, 220, 320, 24),
-            ForeColor = Color.FromArgb(179, 197, 213)
-        };
-        AddButton("Quit", 12, 250, 320, bubble.Close);
-        Controls.AddRange(new Control[] { state, microphone, screenshotLabel, actionStatus });
+        AddLabel("Screenshot and drawing", 136);
+        AddButton("Copy", 0, 156, 173, delegate { SelectArea(AppAction.Copy); });
+        AddButton("Save as PNG", 179, 156, 173, delegate { SelectArea(AppAction.Save); });
+        AddButton("Quick Draw", 0, 194, 173, ToggleDrawing);
+        AddButton("Scrolling screenshot", 179, 194, 173, delegate { SelectArea(AppAction.Scroll); });
+        actionStatus = AddLabel(DefaultStatus, 233);
+        AddButton("Quit", 0, 260, ContentWidth, bubble.Close);
+        Controls.AddRange(new Control[] { shortcutKeys, microphone });
 
         var menu = new ContextMenuStrip();
-        recordItem = new ToolStripMenuItem("Record", null, delegate { ToggleRecording(); });
-        menu.Items.Add(recordItem);
+        recordItem = AddMenuItem(menu, "Record", AppAction.Record);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Copy screenshot", null, delegate { SelectArea(SelectionAction.Copy); });
-        menu.Items.Add("Save screenshot as PNG", null, delegate { SelectArea(SelectionAction.Save); });
-        menu.Items.Add("Scrolling screenshot", null, delegate { SelectArea(SelectionAction.Scroll); });
+        AddMenuItem(menu, "Copy screenshot", AppAction.Copy);
+        AddMenuItem(menu, "Save screenshot as PNG", AppAction.Save);
+        AddMenuItem(menu, "Quick Draw", AppAction.Draw);
+        AddMenuItem(menu, "Scrolling screenshot", AppAction.Scroll);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Open Downloads", null, delegate { OpenDownloads(); });
         menu.Items.Add("Quit", null, delegate { bubble.Close(); });
         menu.Opened += delegate { Native.ExcludeFromCapture(menu.Handle); };
 
         bubble.ContextMenuStrip = menu;
+        bubble.Caption = "Ready";
         bubble.Clicked += TogglePanel;
-        bubble.Dragged += delegate { if (Visible) PlacePanel(); };
+        bubble.Transformed += delegate { if (bubble.IsOpen) ShowContent(); };
+        bubble.Dragged += PlaceContent;
         bubble.Shown += delegate { StartUp(); };
         bubble.FormClosing += OnBubbleClosing;
         bubble.FormClosed += delegate
         {
-            if (shortcut) Native.UnregisterHotKey(Handle, HotkeyId);
+            if (drawing != null) drawing.Dispose();
+            shortcuts.Unregister(Handle);
             timer.Dispose();
+            fade.Dispose();
             Dispose();
         };
         timer.Tick += async delegate
@@ -118,74 +113,268 @@ internal sealed class Overlay : Form
             if (current.CaptureEnded) await StopRecording();
             else ShowElapsed();
         };
+        fade.Tick += delegate
+        {
+            Opacity = Math.Min(1, Opacity + 0.15);
+            if (Opacity >= 1) fade.Stop();
+        };
     }
 
     private void StartUp()
     {
-        // The window handle receives the hotkey even while the panel is closed.
+        // The window handle receives the shortcuts even while the panel is closed.
         excludeFromCapture = Native.ExcludeFromCapture(Handle) && bubble.IsExcludedFromCapture;
         if (!excludeFromCapture) actionStatus.Text = "Windows can't hide this panel from captures.";
-        shortcut = Native.RegisterHotKey(Handle, HotkeyId, HotkeyModifiers, (uint)Keys.F9);
-        if (shortcut) state.Text = "Ready · Ctrl + Alt + F9";
+        shortcuts.Register(Handle);
+        ShowShortcut();
     }
 
-    private Button AddButton(string text, int x, int y, int width, Action action)
+    private static Rectangle Scaled(int x, int y, int width, int height)
     {
-        var button = new Button
-        {
-            Text = text,
-            Bounds = new Rectangle(x, y, width, 32),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = ButtonColor,
-            ForeColor = Color.White
-        };
+        int left = Theme.Px(x), top = Theme.Px(y);
+        return new Rectangle(left, top, Theme.Px(x + width) - left, Theme.Px(y + height) - top);
+    }
+
+    private FlatButton AddButton(string text, int x, int y, int width, Action action)
+    {
+        var button = new FlatButton { Text = text, Bounds = Scaled(x, y, width, 32) };
         button.Click += delegate { action(); };
         Controls.Add(button);
         return button;
     }
 
+    private Label AddLabel(string text, int y)
+    {
+        var label = new Label { Text = text, AutoEllipsis = true, UseMnemonic = false, Bounds = Scaled(-3, y, ContentWidth + 3, 18) };
+        Controls.Add(label);
+        return label;
+    }
+
+    private ToolStripMenuItem AddMenuItem(ContextMenuStrip menu, string text, AppAction action)
+    {
+        var item = new ToolStripMenuItem(text, null, delegate { Run(action); });
+        menu.Opening += delegate { item.ShortcutKeyDisplayString = shortcuts.Works(action) ? Shortcuts.Format(shortcuts[action]) : ""; };
+        menu.Items.Add(item);
+        return item;
+    }
+
+    private void Run(AppAction action)
+    {
+        if (action == AppAction.Record) ToggleRecording();
+        else if (action == AppAction.Draw) ToggleDrawing();
+        else SelectArea(action);
+    }
+
+    // ---- Panel ----
+
     private void TogglePanel()
     {
-        if (Visible)
-        {
-            Hide();
-            return;
-        }
-        PlacePanel();
+        if (bubble.IsOpen) ClosePanel();
+        else bubble.Open(new Size(Theme.Px(ContentWidth + 2 * Margins), bubble.HeaderHeight + Theme.Px(ContentHeight + Margins)));
+    }
+
+    private void ClosePanel()
+    {
+        StopKeyChoice();
+        fade.Stop();
+        Hide();
+        bubble.Collapse();
+    }
+
+    private void ShowContent()
+    {
+        PlaceContent();
+        Opacity = 0;
         Show();
+        fade.Start();
         Activate();
     }
 
-    private void PlacePanel()
+    private void PlaceContent()
     {
-        Rectangle area = Screen.FromControl(bubble).WorkingArea;
-        int y = bubble.Bottom + 4;
-        if (y + Height > area.Bottom) y = bubble.Top - 4 - Height;
-        Location = new Point(
-            Math.Max(area.Left, Math.Min(bubble.Right - Width, area.Right - Width)),
-            Math.Max(area.Top, Math.Min(y, area.Bottom - Height)));
+        Rectangle panel = bubble.Shape;
+        Location = new Point(panel.Left + Theme.Px(Margins), panel.Top + bubble.HeaderHeight);
     }
 
-    private async void SelectArea(SelectionAction action)
+    // ---- Keyboard shortcuts ----
+
+    private void ShowActionMenu()
+    {
+        StopKeyChoice();
+        var menu = new ContextMenuStrip { ShowCheckMargin = true, ShowImageMargin = false };
+        foreach (AppAction action in Shortcuts.Actions)
+        {
+            AppAction chosen = action;
+            var item = new ToolStripMenuItem(Shortcuts.Name(action), null, delegate
+            {
+                selectedAction = chosen;
+                ShowShortcut();
+            });
+            item.Checked = action == selectedAction;
+            if (shortcuts[action] != Keys.None) item.ShortcutKeyDisplayString = Shortcuts.Format(shortcuts[action]);
+            menu.Items.Add(item);
+        }
+        menu.Opened += delegate { Native.ExcludeFromCapture(menu.Handle); };
+        menu.Closed += delegate { BeginInvoke(new Action(menu.Dispose)); };
+        menu.Show(shortcutAction, new Point(0, shortcutAction.Height + 2));
+    }
+
+    private void ShowShortcut()
+    {
+        shortcutAction.Text = Shortcuts.Name(selectedAction);
+        shortcutKeys.Text = Shortcuts.Format(shortcuts[selectedAction]);
+        if (shortcuts[selectedAction] != Keys.None && !shortcuts.Works(selectedAction))
+            actionStatus.Text = shortcutKeys.Text + " is taken by another program.";
+    }
+
+    private void ToggleKeyChoice()
+    {
+        if (choosingKeys)
+        {
+            StopKeyChoice();
+            return;
+        }
+        // Otherwise the current shortcuts would start something instead of arriving here.
+        shortcuts.Unregister(Handle);
+        if (drawing != null) StopDrawing();
+        choosingKeys = true;
+        shortcutKeys.Active = true;
+        shortcutKeys.Text = "Press keys …";
+        changeShortcut.Text = "Cancel";
+        actionStatus.Text = "Press the new keys. Del removes them, Esc cancels.";
+        ActiveControl = null;
+    }
+
+    private void StopKeyChoice()
+    {
+        if (!choosingKeys) return;
+        EndKeyChoice(DefaultStatus);
+        shortcuts.Register(Handle);
+        ShowShortcut();
+    }
+
+    private void EndKeyChoice(string status)
+    {
+        choosingKeys = false;
+        shortcutKeys.Active = false;
+        changeShortcut.Text = "Change";
+        actionStatus.Text = status;
+    }
+
+    /// <summary>Takes a key press while the user chooses a shortcut.</summary>
+    private void ChooseKeys(Keys combination)
+    {
+        Keys key = combination & Keys.KeyCode;
+        if (combination == Keys.Escape)
+        {
+            StopKeyChoice();
+            return;
+        }
+        if (Shortcuts.IsModifier(key))
+        {
+            shortcutKeys.Text = Shortcuts.Format(combination);
+            return;
+        }
+        bool remove = combination == Keys.Delete || combination == Keys.Back;
+        string problem = remove ? null : Shortcuts.Problem(combination);
+        if (problem != null)
+        {
+            shortcutKeys.Text = "Press keys …";
+            actionStatus.Text = problem;
+            return;
+        }
+        EndKeyChoice(shortcuts.Assign(Handle, selectedAction, remove ? Keys.None : combination));
+        shortcutKeys.Text = Shortcuts.Format(shortcuts[selectedAction]);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keys)
+    {
+        if (choosingKeys)
+        {
+            ChooseKeys(keys);
+            return true;
+        }
+        if (keys == Keys.Escape)
+        {
+            ClosePanel();
+            return true;
+        }
+        return base.ProcessCmdKey(ref message, keys);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs args)
+    {
+        base.OnKeyUp(args);
+        if (!choosingKeys) return;
+        // Windows reports the Print Screen key only when it is released.
+        if (args.KeyCode == Keys.PrintScreen) ChooseKeys(args.KeyData);
+        else if (Shortcuts.IsModifier(args.KeyCode)) shortcutKeys.Text = args.Modifiers == Keys.None ? "Press keys …" : Shortcuts.Format(args.Modifiers);
+    }
+
+    protected override void OnDeactivate(EventArgs args)
+    {
+        base.OnDeactivate(args);
+        StopKeyChoice();
+    }
+
+    // ---- Quick Draw ----
+
+    private void ToggleDrawing()
+    {
+        if (drawing != null)
+        {
+            StopDrawing();
+            return;
+        }
+        if (choosing || scrolling != null) return;
+        ClosePanel();
+        try
+        {
+            drawing = new QuickDraw(Handle, Screen.FromControl(bubble).WorkingArea);
+            drawing.Finished += StopDrawing;
+            drawing.Raised += delegate { Native.Raise(bubble.Handle); };
+            Native.Raise(bubble.Handle);
+        }
+        catch (Exception error)
+        {
+            ShowError(error);
+        }
+    }
+
+    private void StopDrawing()
+    {
+        if (drawing == null) return;
+        QuickDraw finished = drawing;
+        drawing = null;
+        // The toolbar may still be handling the click that ended the drawing.
+        BeginInvoke(new Action(finished.Dispose));
+    }
+
+    // ---- Screenshots ----
+
+    private async void SelectArea(AppAction action)
     {
         if (choosing || scrolling != null) return;
         choosing = true;
+        StopKeyChoice();
         bool restorePanel = Visible;
         ScrollSession session = null;
         Hide();
         bubble.Hide();
+        // A drawing belongs in a normal screenshot. On a scrolling page it would stand still.
+        if (drawing != null) drawing.Suspend(action == AppAction.Scroll);
         try
         {
             Native.DwmFlush();
             Rectangle desktop = SystemInformation.VirtualScreen;
-            string hint = action == SelectionAction.Scroll
+            string hint = action == AppAction.Scroll
                 ? "Select an area without fixed bars, hold the mouse button and turn the wheel"
                 : "Drag to select an area";
             using (Bitmap image = Screenshot.Capture(desktop))
             using (var selection = new SelectionWindow(image, desktop, hint))
             {
                 if (selection.ShowDialog() != DialogResult.OK) return;
-                if (selection.ScrollDelta == 0 && action != SelectionAction.Scroll)
+                if (selection.ScrollDelta == 0 && action != AppAction.Scroll)
                 {
                     using (Bitmap output = image.Clone(selection.Selection, image.PixelFormat)) Export(action, output);
                     return;
@@ -193,11 +382,12 @@ internal sealed class Overlay : Form
                 Rectangle area = selection.Selection;
                 area.Offset(desktop.Location);
                 selection.Hide();
+                if (drawing != null) drawing.Suspend(true);
                 session = new ScrollSession(area);
                 if (selection.ScrollDelta != 0)
                 {
                     if (!await session.HoldAsync(selection.ScrollDelta)) return;
-                    if (action != SelectionAction.Scroll && session.IsComplete)
+                    if (action != AppAction.Scroll && session.IsComplete)
                     {
                         using (Bitmap output = session.Render()) Export(action, output);
                         return;
@@ -221,9 +411,9 @@ internal sealed class Overlay : Form
         }
     }
 
-    private void Export(SelectionAction action, Bitmap image)
+    private void Export(AppAction action, Bitmap image)
     {
-        if (action == SelectionAction.Copy)
+        if (action == AppAction.Copy)
         {
             Screenshot.Copy(image);
             actionStatus.Text = "Copied · paste with Ctrl + V.";
@@ -255,23 +445,32 @@ internal sealed class Overlay : Form
 
     private void Restore(bool panel)
     {
+        if (drawing != null) drawing.Resume();
         bubble.Show();
         if (panel) Show();
+        Native.Raise(bubble.Handle);
+        if (panel) Native.Raise(Handle);
     }
 
     protected override void WndProc(ref Message message)
     {
-        if (message.Msg == Native.WmHotkey && message.WParam.ToInt32() == HotkeyId) ToggleRecording();
+        if (message.Msg == Native.WmHotkey)
+        {
+            int id = message.WParam.ToInt32();
+            AppAction? action = Shortcuts.FromId(id);
+            if (action.HasValue) Run(action.Value);
+            else if (drawing != null) drawing.HandleKey(id);
+        }
         base.WndProc(ref message);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs args)
     {
-        // The X only closes the panel. "Quit" or the circle's menu ends the app.
-        if (args.CloseReason == CloseReason.UserClosing)
+        // Alt + F4 or another program only closes the panel. "Quit" or the circle's menu ends the app.
+        if (args.CloseReason == CloseReason.UserClosing || args.CloseReason == CloseReason.TaskManagerClosing)
         {
             args.Cancel = true;
-            Hide();
+            ClosePanel();
         }
         base.OnFormClosing(args);
     }
@@ -301,9 +500,9 @@ internal sealed class Overlay : Form
             current = recording;
             timer.Start();
             record.Text = recordItem.Text = "Stop";
-            record.BackColor = Color.FromArgb(164, 46, 65);
+            record.Fill = RecordIcon.Red;
             microphone.Enabled = false;
-            actionStatus.Text = shortcut ? "Ctrl + Alt + F9 stops the recording." : "Click Stop to finish the recording.";
+            actionStatus.Text = shortcuts.Works(AppAction.Record) ? Shortcuts.Format(shortcuts[AppAction.Record]) + " stops the recording." : "Click Stop to finish the recording.";
             bubble.SetState(IconState.Recording);
             ShowElapsed();
         }
@@ -317,14 +516,14 @@ internal sealed class Overlay : Form
     {
         return choosing
             || (bubble.Visible && bubble.Bounds.Contains(point))
-            || (Visible && Bounds.Contains(point))
+            || (drawing != null && drawing.Owns(point))
             || (scrolling != null && scrolling.Visible && scrolling.Bounds.Contains(point));
     }
 
     private void ShowElapsed()
     {
         TimeSpan elapsed = current.Elapsed;
-        state.Text = String.Format("Recording · {0:00}:{1:00}:{2:00}", (int)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);
+        bubble.Caption = String.Format("Recording  {0:00}:{1:00}:{2:00}", (int)elapsed.TotalHours, elapsed.Minutes, elapsed.Seconds);
     }
 
     private async Task StopRecording()
@@ -332,20 +531,20 @@ internal sealed class Overlay : Form
         finishing = true;
         timer.Stop();
         record.Enabled = recordItem.Enabled = false;
-        state.Text = "Creating MP4 …";
+        bubble.Caption = "Creating MP4 …";
         bubble.SetState(IconState.Busy);
         bool saved = false;
         try
         {
             string warning = await current.FinishAsync();
             saved = true;
-            state.Text = warning == null ? "Saved to Downloads" : "Saved · check the audio";
-            actionStatus.Text = "The circle opens and closes this window.";
+            bubble.Caption = warning == null ? "Saved to Downloads" : "Saved · check the audio";
+            actionStatus.Text = DefaultStatus;
             if (warning != null) MessageBox.Show(bubble, warning, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception error)
         {
-            state.Text = "Export failed";
+            bubble.Caption = "Export failed";
             MessageBox.Show(bubble, error.Message + "\r\n\r\nRaw recording:\r\n" + current.Draft, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
@@ -355,7 +554,7 @@ internal sealed class Overlay : Form
             microphone.Enabled = true;
             record.Enabled = recordItem.Enabled = true;
             record.Text = recordItem.Text = "Record";
-            record.BackColor = ButtonColor;
+            record.Fill = Theme.Gray;
             bubble.SetState(IconState.Idle);
             if (saved) bubble.ShowDone();
             if (closeAfterExport) bubble.BeginInvoke(new Action(bubble.Close));

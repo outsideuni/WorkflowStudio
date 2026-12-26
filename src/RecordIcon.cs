@@ -23,12 +23,25 @@ internal static class RecordIcon
         graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
         float size = bounds.Width;
-        float stroke = Math.Max(1.1f, size * 0.038f);
+        float stroke = Stroke(size);
         RectangleF ring = RectangleF.Inflate(bounds, -stroke / 2, -stroke / 2);
-        var center = new PointF(bounds.X + size / 2, bounds.Y + size / 2);
-
         using (var white = new SolidBrush(Color.White)) graphics.FillEllipse(white, ring);
         using (var pen = new Pen(Gray, stroke)) graphics.DrawEllipse(pen, ring);
+        DrawSymbol(graphics, bounds, state);
+    }
+
+    internal static float Stroke(float size)
+    {
+        return Math.Max(1.1f, size * 0.038f);
+    }
+
+    /// <summary>Draws the camera, the stop square or the check mark without the disc and the ring.</summary>
+    internal static void DrawSymbol(Graphics graphics, RectangleF bounds, IconState state)
+    {
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        float size = bounds.Width;
+        var center = new PointF(bounds.X + size / 2, bounds.Y + size / 2);
 
         if (state == IconState.Recording)
         {
@@ -48,7 +61,7 @@ internal static class RecordIcon
         }
         else
         {
-            DrawCamera(graphics, center, ring.Width / 2, stroke, state == IconState.Busy ? Color.FromArgb(96, Gray) : Gray);
+            DrawCamera(graphics, center, (size - Stroke(size)) / 2, Stroke(size), state == IconState.Busy ? Color.FromArgb(96, Gray) : Gray);
         }
     }
 

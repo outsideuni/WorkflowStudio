@@ -1,4 +1,7 @@
-WORKFLOW STUDIO
+WORKFLOW STUDIO OVERLAY APP
+
+Make screenshots of a certain part of your display, add drawings or text
+(optional) and paste them into a chat or your workstation in seconds.
 
 Extract WorkflowStudio.exe and open it. It runs on its own, for example from
 your desktop. Only screen recording also needs FFmpeg, see below.
@@ -8,13 +11,42 @@ THE CIRCLE
 After the start, a white circle with a grey camera floats in the top right
 corner of your screen.
 
-- Click: open or close the panel
-- Drag: move the circle
+- Click: the circle turns into the panel, always towards the lower right with
+  the icon in the upper left corner. Click the icon or press Esc to turn it
+  back into the circle.
+- Drag: move the circle, or the open panel at its top row
 - Right-click: menu with all functions and "Quit"
 
 During a recording, the camera turns into a red square. A check mark shows
-that a screenshot or a video is done. The X only closes the panel. "Quit"
-ends the app.
+that a screenshot or a video is done. "Quit" ends the app.
+
+KEYBOARD SHORTCUTS
+
+Every function can have its own shortcut. They work in every program.
+
+1. Open the panel and choose a function at the top: Record, Copy, Save as PNG,
+   Quick Draw or Scrolling screenshot.
+2. Click "Change" and press the new keys, for example Ctrl+Shift+F8.
+
+Del removes a shortcut, Esc cancels. If the keys already belong to another
+function, they move to the new one. At first, only Record has a shortcut:
+Ctrl+Alt+F9.
+
+QUICK DRAW
+
+Click "Quick Draw" and draw on the screen with the pen, for example to point
+at something or to show a direction. The toolbar at the top has these tools:
+
+- Mouse: use the programs below while your drawing stays visible
+- Pen and Arrow: draw free lines or straight arrows
+- Text (T): click where the text should start and type. Enter finishes,
+  Shift+Enter starts a new line, Esc discards the change. Click a text to edit
+  it, drag it to move it.
+- Colors (black, red, blue, green, yellow), Undo (Ctrl+Z) and Clear
+- Done (Esc): end Quick Draw and remove the drawing
+
+Your drawing appears in recordings and screenshots, the toolbar does not.
+Scrolling screenshots leave the drawing out.
 
 SCREENSHOTS
 
@@ -42,8 +74,8 @@ smaller steps.
 
 RECORDING
 
-"Record" or Ctrl+Alt+F9 starts recording the desktop with system audio and,
-if you like, your microphone. "Stop" or Ctrl+Alt+F9 again exports the MP4 to
+"Record" or its shortcut (Ctrl+Alt+F9) starts recording the desktop with system audio and,
+if you like, your microphone. "Stop" or the same shortcut exports the MP4 to
 your Downloads folder. Mouse clicks are highlighted in the video.
 
 The circle, the panel and the area selection never appear in recordings or
