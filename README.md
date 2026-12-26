@@ -1,16 +1,22 @@
-<img src="assets/icon.png" width="96" alt="Workflow Studio icon: a grey camera inside a white circle with a grey ring">
+<img src="assets/icon.png" width="96" alt="Workflow Studio Overlay App icon: a grey camera inside a white circle with a grey ring">
 
-# Workflow Studio
+# Workflow Studio Overlay App
 
-Screenshots, scrolling screenshots and screen recording for Windows, all from one small floating circle.
+Make screenshots and paste them into chat in seconds! Created while troubleshooting to enhance speed and productivity. make screenshots of a certain part of your display, add drawings or text (optional) and paste it to your workstation. [Download here](https://github.com/outsideuni/WorkflowStudio/releases/latest). Demo video uses own Whiteboard app.
 
-**[⬇ Download the latest version](https://github.com/outsideuni/WorkflowStudio/releases/latest)** · Windows 10 (2004 or later) and Windows 11
+[<img src="docs/workflow-studio-overlay-demo.gif" width="800" alt="Demo: a part of the screen is copied, marked with Quick Draw and pasted into a whiteboard">](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@bbc14ddb334ec015df2a3bdcd267b094c1e2307d/docs/workflow-studio-overlay-demo.mp4)
 
-<img src="docs/overlay.png" width="560" alt="The floating circle with its control panel open">
+**[▶ Watch the demo video with sound](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@bbc14ddb334ec015df2a3bdcd267b094c1e2307d/docs/workflow-studio-overlay-demo.mp4)** (51 seconds)
+
+For Windows 11 and Windows 10 (version 2004 or later).
+
+<img src="docs/overlay.png" width="640" alt="The floating circle turning into its control panel">
 
 ## Features
 
-- **Floating circle:** click it to open the panel, drag it anywhere, right-click it for the menu.
+- **Floating circle:** click it and the panel opens to the lower right, with the icon in its upper left corner. Drag it anywhere, right-click it for the menu.
+- **Quick Draw:** draw on the screen with a pen, arrows and text to explain something, also while you record.
+- **Your own shortcuts:** choose the keys for recording, screenshots and Quick Draw.
 - **Scrolling screenshot:** select an area, keep the mouse button held and turn the wheel. The page scrolls along and becomes one long image.
 - **Screenshot:** select an area, then copy it or save it as a PNG.
 - **Screen recording:** MP4 at 30 fps with system audio, optional microphone and highlighted mouse clicks.
@@ -25,6 +31,14 @@ Screenshots, scrolling screenshots and screen recording for Windows, all from on
 
 Leave fixed headers and the scroll bar outside your selection. If the app reports no clear overlap, scroll back a little and continue in smaller steps.
 
+## Quick Draw
+
+<img src="docs/quick-draw.png" width="640" alt="A red circle, an arrow and the text Use port 443 on the screen, with the Quick Draw toolbar above">
+
+Choose **Text** (the **T**), click where the text should go and type. `Enter` finishes it, `Shift` + `Enter` starts a new line. Click a text to change it, or drag it to move it.
+
+The drawing shows up in recordings and screenshots, the toolbar doesn't. Choose **Mouse** to use the programs below while the drawing stays. `Esc` ends Quick Draw.
+
 ## Quick start
 
 1. Download the ZIP from the [latest release](https://github.com/outsideuni/WorkflowStudio/releases/latest) and extract it.
@@ -38,13 +52,15 @@ Leave fixed headers and the scroll bar outside your selection. If the app report
 
 | Button | What it does |
 | --- | --- |
-| **Record** | Starts recording the whole desktop. Click **Stop** to finish. `Ctrl` + `Alt` + `F9` does both. |
+| **Change** | Sets a new shortcut for the function selected next to it. Press the keys you want, `Del` to remove the shortcut or `Esc` to cancel. |
+| **Record** | Starts recording the whole desktop. Click **Stop** to finish. `Ctrl` + `Alt` + `F9` does both, unless you change it. |
 | **Record microphone with system audio** | Adds your microphone to the recording |
 | **Copy** | Copies the selected area to the clipboard |
 | **Save as PNG** | Saves the selected area to your Downloads folder |
+| **Quick Draw** | Lets you draw and write on the whole screen |
 | **Scrolling screenshot** | Takes a long screenshot and lets you keep scrolling before you copy or save it |
 | **Downloads** | Opens your Downloads folder |
-| **Quit** | Ends the app. The X only closes the panel. |
+| **Quit** | Ends the app. A click on the icon or `Esc` only closes the panel. |
 
 Holding the mouse button and scrolling also works with **Copy** and **Save as PNG**. Press `Esc` to cancel a selection.
 
@@ -72,8 +88,11 @@ The result is in `dist\`.
 | File | Purpose |
 | --- | --- |
 | `src/Program.cs` | Entry point, loads the embedded libraries |
-| `src/Overlay.cs` | Control panel and main flow |
-| `src/Bubble.cs`, `src/RecordIcon.cs` | Floating circle and icon |
+| `src/Overlay.cs` | Buttons of the panel and main flow |
+| `src/Bubble.cs`, `src/RecordIcon.cs` | Floating circle, its animation and the icon |
+| `src/Theme.cs` | Colors and controls |
+| `src/Shortcuts.cs` | Keyboard shortcuts |
+| `src/QuickDraw.cs`, `src/DrawingCanvas.cs`, `src/DrawingBar.cs`, `src/TextInput.cs` | Drawing and writing on the screen |
 | `src/Screenshot.cs`, `src/SelectionWindow.cs` | Screenshots and area selection |
 | `src/ScrollSession.cs`, `src/ScrollStitch.cs` | Follow the scrolling and stitch the images |
 | `src/ScrollCapture.cs`, `src/SelectionFrame.cs` | Toolbar and frame for scrolling screenshots |
