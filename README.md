@@ -4,9 +4,9 @@
 
 Make screenshots and paste them into chat in seconds! Created while troubleshooting to enhance speed and productivity. make screenshots of a certain part of your display, add drawings or text (optional) and paste it to your workstation. [Download here](https://github.com/outsideuni/WorkflowStudio/releases/latest). Demo video uses own Whiteboard app.
 
-[<img src="docs/workflow-studio-overlay-demo.gif" width="800" alt="Demo: a part of the screen is copied, marked with Quick Draw and pasted into a whiteboard">](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@bbc14ddb334ec015df2a3bdcd267b094c1e2307d/docs/workflow-studio-overlay-demo.mp4)
+[<img src="docs/workflow-studio-overlay-demo.gif" width="800" alt="Demo: a part of the screen is copied, marked with Quick Draw and pasted into a whiteboard">](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@ed7f0f9f516fb56f3793b9ac882cd31b0f12859f/docs/workflow-studio-overlay-demo.mp4)
 
-**[▶ Watch the demo video with sound](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@bbc14ddb334ec015df2a3bdcd267b094c1e2307d/docs/workflow-studio-overlay-demo.mp4)** (51 seconds)
+**[▶ Watch the demo video with sound](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@ed7f0f9f516fb56f3793b9ac882cd31b0f12859f/docs/workflow-studio-overlay-demo.mp4)** (51 seconds)
 
 For Windows 11 and Windows 10 (version 2004 or later).
 
