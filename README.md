@@ -8,7 +8,7 @@ Make screenshots and paste them into chat in seconds! Created while troubleshoot
 
 **[▶ Watch the demo video with sound](https://cdn.jsdelivr.net/gh/outsideuni/WorkflowStudio@ed7f0f9f516fb56f3793b9ac882cd31b0f12859f/docs/workflow-studio-overlay-demo.mp4)** (51 seconds)
 
-For Windows 11 and Windows 10 (version 2004 or later).
+For Windows 11 and Windows 10 (version 2004 or later), and as an [APK for Android 10 or later](#android).
 
 <img src="docs/overlay.png" width="640" alt="The floating circle turning into its control panel">
 
@@ -48,6 +48,19 @@ The drawing shows up in recordings and screenshots, the toolbar doesn't. Choose 
 > [!NOTE]
 > The EXE is not code-signed yet, so Windows SmartScreen may warn you the first time you start it.
 
+## Android
+
+The same floating circle for your phone: screenshots of a selected area, scrolling screenshots, screen recording and Quick Draw with pen, arrows and text.
+
+1. Download `WorkflowStudio-….apk` from the [latest release](https://github.com/outsideuni/WorkflowStudio/releases/latest) on your phone and open it. Android asks you to allow installing apps from your browser.
+2. Allow the app to display over other apps, then tap the circle.
+3. Optional: turn on its accessibility service, and Android no longer asks before every screenshot (Android 11 or later). The service doesn't read any content from other apps.
+
+The app has no internet permission. Everything stays on your phone.
+
+> [!NOTE]
+> The Android version is new, and version 1.4.0 has not been tested on a phone yet. If something doesn't work, please [open an issue](https://github.com/outsideuni/WorkflowStudio/issues).
+
 ## Using the panel
 
 | Button | What it does |
@@ -66,13 +79,15 @@ Holding the mouse button and scrolling also works with **Copy** and **Save as PN
 
 For more details, see the [manual](Manual.txt).
 
-## Requirements
+## Requirements on Windows
 
 - Windows 11, or Windows 10 version 2004 or later
 - .NET Framework 4.8
 - For screen recording only: FFmpeg with gdigrab, libx264 and libass
 
 ## Build from source
+
+This repository contains the Windows version.
 
 You don't need Visual Studio. The build uses the C# compiler that comes with .NET Framework 4.8.
 
